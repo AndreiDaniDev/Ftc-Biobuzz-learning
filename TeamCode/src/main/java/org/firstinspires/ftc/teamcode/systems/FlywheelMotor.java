@@ -13,7 +13,7 @@ import dev.frozenmilk.dairy.cachinghardware.CachingDcMotorEx;
 public class FlywheelMotor {
     private final CachingDcMotorEx motorShooter;
 
-    public class Settings{
+    public static class Settings{
         public String motor_name;
 
         public double min_shooter_rpm = 1380f;
@@ -57,7 +57,7 @@ public class FlywheelMotor {
         double feedforward = (this.settings.kV * target_velocity) + this.settings.kS;
 
         double pow = (proportional + feedforward) * voltageScaling;
-        MathTricks.clamp(pow, -1f, +1f);
+        pow = MathTricks.clamp(pow, -1f, +1f);
 
         motorShooter.setPower(pow);
     }

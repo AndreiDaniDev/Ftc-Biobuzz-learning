@@ -43,6 +43,11 @@ public class IntakeTransfer {
     }
 
     /// intake and transfer methods ///
+    public void setPowers(double pow1, double pow2){
+        motorIntake.setPower(pow1);
+        motorTransfer.setPower(pow2);
+    }
+
     public void feedCollect(){
         motorIntake.setPower(intake_collect_power);
         motorTransfer.setPower(transfer_collect_power);
@@ -64,17 +69,21 @@ public class IntakeTransfer {
     }
 
     /// flower ramp methods ///
-    public void rampLow(){
+    private void rampLow(){
         servoRamp.setPosition(ramp_angle_low);
         collecting_flower = true;
     }
 
-    public void rampHigh(){
+    private void rampHigh(){
         servoRamp.setPosition(ramp_angle_high);
         collecting_flower = false;
     }
 
-    public boolean getStateRamp(){
-        return collecting_flower;
+    public void toggleFlower(){
+        if(!collecting_flower){
+            rampLow();
+        }else{
+            rampHigh();
+        }
     }
 }

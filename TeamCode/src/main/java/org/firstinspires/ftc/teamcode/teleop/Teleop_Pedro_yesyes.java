@@ -1,8 +1,10 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
 import com.pedropathing.math.Pose;
+import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.Gamepad;
 
 import org.firstinspires.ftc.teamcode.LittleDash;
 import org.firstinspires.ftc.teamcode.systems.helpers.GlobalStates;
@@ -11,6 +13,8 @@ import org.firstinspires.ftc.teamcode.systems.IntakeTransfer;
 import org.firstinspires.ftc.teamcode.systems.Shooter;
 import org.firstinspires.ftc.teamcode.systems.Turret;
 
+import java.util.List;
+
 @TeleOp(name = "TeleOP - Pedro - Field Centric", group = "Linear OpMode")
 public class Teleop_Pedro_yesyes extends LinearOpMode {
 
@@ -18,6 +22,9 @@ public class Teleop_Pedro_yesyes extends LinearOpMode {
 
     /// starting pose for red alliance ///
     private Pose starting_pose = new Pose(9, 9, Math.toRadians(90));
+    private Gamepad gamepad_now, gamepad_old;
+
+    public List <LynxModule> lynxModules;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -26,25 +33,35 @@ public class Teleop_Pedro_yesyes extends LinearOpMode {
 
         GlobalStates.runningState = GlobalStates.RunningState.TELEOP;
 
+        /// ---> init classes <--- ///
         lilDash = new LittleDash(hardwareMap);
+        lynxModules = hardwareMap.getAll(LynxModule.class);
+
+        for(LynxModule hub : lynxModules){
+            hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
+        }
 
         waitForStart();
 
         if(isStopRequested()){ return; }
 
+        gamepad_old = new Gamepad();
+
         for(; opModeIsActive(); ) {
-            telemetry.addData("pose x : ", lilDash.driveTrain.follower.pose().x());
-            telemetry.addData("pose y : ", lilDash.driveTrain.follower.pose().y());
-            telemetry.addData("heading : ", Math.toDegrees(lilDash.driveTrain.follower.pose().heading()));
-            telemetry.update();
+            for(LynxModule hub : lynxModules){
+                hub.clearBulkCache();
+            }
 
-            if(gamepad1.dpad_down){ lilDash.setPose(starting_pose); }
-            lilDash.driveTrain.updateFieldCentric(gamepad1);
+            /// ---> update classes <--- ///
+            gamepad_now = gamepad1;
 
-            /// ---> system updates <--- ///
-            Pose robot_pose = lilDash.driveTrain.follower.pose();
-            lilDash.turret.update_turret(robot_pose);
-            lilDash.shooter.update_shooter(robot_pose.x(), robot_pose.y(), lilDash.turret.isReady());
+            lilDash.handleControls(gamepad_now, gamepad_old);
+            lilDash.updateStates();
+            lilDash.updateFieldCentric(gamepad_now);
+
+            /// copy gamepad and update telemetry ///
+            gamepad_old = gamepad_now;
+            lilDash.updateTelemetry(telemetry);
         }
 
         return; /// i like it with this :)

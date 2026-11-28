@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.systems;
 
+import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -13,10 +15,12 @@ import dev.frozenmilk.dairy.cachinghardware.CachingServo;
 /// make a settings inside class ///
 public class Shooter {
     private final CachingServo servoGate, servoHood;
+    private final AnalogInput servoGateAnalog;
 
-    public class Settings{
+    public static class Settings{
         public String servo_gate_name;
         public String servo_hood_name;
+        public String servo_gate_analog_name;
 
         /// servo positions ///
         public double min_hood_angle = 0.8;
@@ -31,8 +35,8 @@ public class Shooter {
         public double tuning_hood_angle = 0;
         public double tuning_flywheel_velocity = 0;
 
-        public FlywheelMotor.Settings flywheel_settings;
-    };
+        public FlywheelMotor.Settings flywheel_settings = new FlywheelMotor.Settings();
+    }
 
     /// shooter states and timer ///
     private enum ShooterState{ RUNNING, SHOOTING, STOPPED };
@@ -48,11 +52,13 @@ public class Shooter {
     public Shooter(HardwareMap hardwareMap, Settings settings){
         this.settings = settings;
 
+        /// ---> init motors & sensors & subclasses <--- ///
         flywheel = new FlywheelMotor(hardwareMap, this.settings.flywheel_settings);
         servoGate = new CachingServo(hardwareMap.get(Servo.class, this.settings.servo_gate_name));
         servoHood = new CachingServo(hardwareMap.get(Servo.class, this.settings.servo_hood_name));
+        servoGateAnalog = hardwareMap.get(AnalogInput.class, this.settings.servo_gate_analog_name);
 
-        /// init simpler variables ///
+        /// ---> init simpler variables <--- ///
         shootTimer = new ElapsedTime();
         shooterState = ShooterState.STOPPED;
         previousState = ShooterState.STOPPED;
@@ -62,8 +68,23 @@ public class Shooter {
     public void setGateOpened(){ servoGate.setPosition(this.settings.gate_open_angle); }
     public void setGateClosed(){ servoGate.setPosition(this.settings.gate_closed_angle); }
 
-    public void update_shooter(double x, double y, boolean is_turret_ready){
-        Point2D goal = GoalManager.getGoalPose(x, y);
+    /// ---> update states <--- ///
+    public void tryShoot(){
+        shooterState = flywheel.isReady() ? ShooterState.SHOOTING : ShooterState.RUNNING;
+    }
+
+    public void noShoot(){ shooterState = ShooterState.RUNNING; }
+
+    public double getServoAnalog(){ return servoGateAnalog.getVoltage(); }
+
+    /// ---> is gate closed <--- ///
+    public boolean isGateClosed(){
+        return false;
+    };
+
+    /// ---> update shooter subsystems <--- ///
+    public void update_shooter(Pose follower_pose, Point2D goal, boolean is_turret_ready){
+        double x = follower_pose.x(), y = follower_pose.y();
         double hive_offset = GoalManager.getHiveOffsetX(x, y, goal);
 
         double distance_to_hive = Math.hypot(
@@ -97,12 +118,15 @@ public class Shooter {
                 flywheel.setPower(flywheel_target_speed);
                 servoHood.setPosition(hood_target_speed);
 
-                if(flywheel.isReady() && is_turret_ready){
-                    setGateOpened();
-                    if(shootTimer.milliseconds() - last_timestamp > this.settings.max_cycle_time_ms){
-                        shooterState = ShooterState.RUNNING;
-                    }
+                if(!(flywheel.isReady() && is_turret_ready)) {
+                    shooterState = ShooterState.RUNNING; break;
                 }
+
+                setGateOpened(); /// open gate and shoot ///
+                if(shootTimer.milliseconds() - last_timestamp > this.settings.max_cycle_time_ms){
+                    shooterState = ShooterState.RUNNING;
+                }
+
                 break;
             case STOPPED:
                 setGateClosed();

@@ -1,22 +1,25 @@
 package org.firstinspires.ftc.teamcode.systems;
 
 import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.teamcode.systems.helpers.GlobalStates;
 import org.firstinspires.ftc.teamcode.systems.helpers.GoalManager;
 import org.firstinspires.ftc.teamcode.systems.helpers.MathTricks;
 import org.firstinspires.ftc.teamcode.systems.helpers.Point2D;
 import dev.frozenmilk.dairy.cachinghardware.CachingServo;
 
 public class Turret {
-    private final CachingServo servoLeftt;
-    private final CachingServo servoRightt;
+    private final CachingServo servoLeftt, servoRightt;
+    private final AnalogInput servoAnalog;
 
-    public class Settings { /// turret variables ///
+    public static class Settings { /// turret variables ///
         public String servo_leftt_name;
         public String servo_rightt_name;
+        public String servo_analog_name;
 
         public double shooter_offset = -1.811;
 
@@ -27,6 +30,8 @@ public class Turret {
         public double max_servo_pos = 0.960;
 
         public double turret_angle_offset = 0f;
+
+        public double tuning_turret_angle = 0f;
 
         /// make the turret be [-180-over_limit_angle, +180 + over_limit_angle] ///
         public int over_limit_angle = 0;
@@ -39,6 +44,7 @@ public class Turret {
 
         servoLeftt = new CachingServo(hardwareMap.get(Servo.class, this.settings.servo_leftt_name));
         servoRightt = new CachingServo(hardwareMap.get(Servo.class, this.settings.servo_rightt_name));
+        servoAnalog = hardwareMap.get(AnalogInput.class, this.settings.servo_analog_name);
     }
 
     private void setAngle(double angle){
@@ -46,7 +52,12 @@ public class Turret {
         servoRightt.setPosition(angle);
     }
 
-    public void update_turret(Pose follower_pose){
+    public void update_turret(Pose follower_pose, Point2D goal){
+        if(GlobalStates.runningState == GlobalStates.RunningState.TUNING){
+            /// do not update anything - reason TUNING ///
+            setAngle(this.settings.tuning_turret_angle); return;
+        }
+
         double x = follower_pose.x(), y = follower_pose.y();
         double heading = MathTricks.angleWrap(follower_pose.heading());
 
@@ -55,8 +66,6 @@ public class Turret {
             x + (this.settings.shooter_offset * Math.cos(heading)),
             y + (this.settings.shooter_offset * Math.sin(heading))
         );
-
-        Point2D goal = GoalManager.getGoalPose(x, y);
 
         /// angle computing ///
         double hive_offset = GoalManager.getHiveOffsetX(x, y, goal);
@@ -77,6 +86,11 @@ public class Turret {
         );
 
         setAngle(target_servo_pos);
+    }
+
+    /// ---> checker functions <--- ///
+    public double getServoAnalog(){
+        return servoAnalog.getVoltage();
     }
 
     public boolean isReady(){
