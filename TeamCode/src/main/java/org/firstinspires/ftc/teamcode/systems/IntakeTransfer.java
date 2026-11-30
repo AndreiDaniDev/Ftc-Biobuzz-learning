@@ -29,7 +29,7 @@ public class IntakeTransfer {
 
     public static double global_reverse_power = -1;
 
-    private boolean collecting_flower = false;
+    public boolean collecting_flower = false;
 
     /// ---> init class and get motors <--- ///
     public IntakeTransfer(HardwareMap hardwareMap){
@@ -69,21 +69,8 @@ public class IntakeTransfer {
     }
 
     /// flower ramp methods ///
-    private void rampLow(){
-        servoRamp.setPosition(ramp_angle_low);
-        collecting_flower = true;
-    }
-
-    private void rampHigh(){
-        servoRamp.setPosition(ramp_angle_high);
-        collecting_flower = false;
-    }
-
     public void toggleFlower(){
-        if(!collecting_flower){
-            rampLow();
-        }else{
-            rampHigh();
-        }
+        collecting_flower = !collecting_flower;
+        servoRamp.setPosition(collecting_flower ? ramp_angle_low : ramp_angle_high);
     }
 }

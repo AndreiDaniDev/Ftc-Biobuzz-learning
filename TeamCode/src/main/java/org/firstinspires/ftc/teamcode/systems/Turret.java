@@ -21,7 +21,7 @@ public class Turret {
         public String servo_rightt_name;
         public String servo_analog_name;
 
-        public double shooter_offset = -1.811;
+        public double dist_from_center = -1.811;
 
         public int min_turret_angle = -180;
         public int max_turret_angle = +180;
@@ -30,14 +30,19 @@ public class Turret {
         public double max_servo_pos = 0.960;
 
         public double turret_angle_offset = 0f;
-
         public double tuning_turret_angle = 0f;
 
         /// make the turret be [-180-over_limit_angle, +180 + over_limit_angle] ///
         public int over_limit_angle = 0;
+
+        /// voltage settings ///
+        public double voltage_at_min = 0f;
+        public double voltage_at_max = 0f;
+        public double max_delta_voltage = 0f;
     }
 
     private Settings settings;
+    private double target_servo_pos;
 
     public Turret(HardwareMap hardwareMap, Settings settings){
         this.settings = settings;
@@ -55,6 +60,7 @@ public class Turret {
     public void update_turret(Pose follower_pose, Point2D goal){
         if(GlobalStates.runningState == GlobalStates.RunningState.TUNING){
             /// do not update anything - reason TUNING ///
+            target_servo_pos = this.settings.tuning_turret_angle;
             setAngle(this.settings.tuning_turret_angle); return;
         }
 
@@ -63,8 +69,8 @@ public class Turret {
 
         /// get 2d points for shooter center and hive pose :D ///
         Point2D shooter_world = new Point2D(
-            x + (this.settings.shooter_offset * Math.cos(heading)),
-            y + (this.settings.shooter_offset * Math.sin(heading))
+            x + (this.settings.dist_from_center * Math.cos(heading)),
+            y + (this.settings.dist_from_center * Math.sin(heading))
         );
 
         /// angle computing ///
@@ -79,7 +85,7 @@ public class Turret {
             Math.toRadians(this.settings.max_turret_angle)
         );
 
-        double target_servo_pos = Range.scale(
+        target_servo_pos = Range.scale(
             target_servo_angle,
             Math.toRadians(this.settings.min_turret_angle), Math.toRadians(this.settings.max_turret_angle),
             this.settings.min_servo_pos, this.settings.max_servo_pos
@@ -93,7 +99,16 @@ public class Turret {
         return servoAnalog.getVoltage();
     }
 
+    public double getVoltsAtAngle(double servo_position){
+        return Range.scale(
+            servo_position,
+            this.settings.min_servo_pos, this.settings.max_servo_pos,
+            this.settings.voltage_at_min, this.settings.voltage_at_max
+        );
+    }
+
     public boolean isReady(){
-        return true; /// needs to be updated ///
+        double target_volts = getVoltsAtAngle(target_servo_pos);
+        return Math.abs(getServoAnalog() - target_volts) <= this.settings.max_delta_voltage;
     }
 }

@@ -14,8 +14,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 public class DriveTrainPedro {
     public Follower follower;
 
-    public double kp_align = 0.6;
-    public double turn_multiplier = 1.1;
+    public double turn_multiplier = 0.8;
 
     /// set positions and heading ///
     public DriveTrainPedro(HardwareMap hardwareMap) {

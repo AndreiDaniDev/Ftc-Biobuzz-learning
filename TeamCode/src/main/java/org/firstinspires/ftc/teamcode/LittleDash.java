@@ -10,6 +10,7 @@ import org.firstinspires.ftc.teamcode.systems.DriveTrainPedro;
 import org.firstinspires.ftc.teamcode.systems.IntakeTransfer;
 import org.firstinspires.ftc.teamcode.systems.Shooter;
 import org.firstinspires.ftc.teamcode.systems.Turret;
+import org.firstinspires.ftc.teamcode.systems.achived.LimelightTracking;
 import org.firstinspires.ftc.teamcode.systems.helpers.GlobalStates;
 import org.firstinspires.ftc.teamcode.systems.helpers.GoalManager;
 import org.firstinspires.ftc.teamcode.systems.helpers.Point2D;
@@ -20,30 +21,84 @@ public class LittleDash {
     public IntakeTransfer intakeTransfer;
     public Shooter shooter;
     public Turret turret;
+    public LimelightTracking limelightTracking;
 
     public static Turret.Settings turret_settings = new Turret.Settings();
     public static Shooter.Settings shooter_settings = new Shooter.Settings();
 
-    static { /// init parameters for turret ///
-        turret_settings.servo_leftt_name = "Turela_left";
-        turret_settings.servo_rightt_name = "Turela_right";
-        turret_settings.servo_analog_name = "Servo_turela_analog";
-    };
-
-    static { /// init parameters for shooter ///
-        shooter_settings.servo_gate_name = "Gate";
-        shooter_settings.servo_hood_name = "Reglaj";
-        shooter_settings.servo_gate_analog_name = "Servo_gate_analog";
-        shooter_settings.flywheel_settings.motor_name = "MSHT";
-    };
-
+    /// ---> little states and starting pose <--- ///
     private enum SystemStates {
-        INTAKE, REVERSE_INTAKE, SHOOTING, SUDDEN_STOP_SHOOTING, NOTHING
+        INTAKE, REVERSE_INTAKE, SHOOTING, SUDDEN_STOP_SHOOTING, DEFAULT
     };
 
     private SystemStates sys_states;
 
     public static Pose starting_pose = new Pose(9, 9, Math.toRadians(90));
+
+    /// -------------------------------------------------------------------------------------- ///
+    /// -------------------------------------------------------------------------------------- ///
+    /// -------------------------------------------------------------------------------------- ///
+
+    static { /// init names for turret ///
+        turret_settings.servo_leftt_name = "Turela_left";
+        turret_settings.servo_rightt_name = "Turela_right";
+        turret_settings.servo_analog_name = "Servo_turela_analog";
+
+        turret_settings.min_turret_angle = -180;
+        turret_settings.max_turret_angle = +180;
+        turret_settings.over_limit_angle = 0;
+
+        turret_settings.min_servo_pos = 0.045f;
+        turret_settings.max_servo_pos = 0.960f;
+
+        turret_settings.voltage_at_min = 0.318f;
+        turret_settings.voltage_at_max = 2.952f;
+        turret_settings.max_delta_voltage = 0.3f;
+
+        turret_settings.dist_from_center = -1.811;
+        turret_settings.turret_angle_offset = -6f;
+
+        turret_settings.tuning_turret_angle = 0.5025;
+    };
+
+    /// -------------------------------------------------------------------------------------- ///
+    /// -------------------------------------------------------------------------------------- ///
+    /// -------------------------------------------------------------------------------------- ///
+
+    static{ /// init names for shooter ///
+        shooter_settings.servo_gate_name = "Gate";
+        shooter_settings.servo_hood_name = "Reglaj";
+        shooter_settings.servo_gate_analog_name = "Servo_gate_analog";
+        shooter_settings.flywheel_settings.motor_name = "MSHT";
+    }
+
+    static { /// init parameters for shooter ///
+        shooter_settings.gate_open_angle = 0.8;
+        shooter_settings.gate_closed_angle = 0.54;
+        shooter_settings.max_cycle_time_ms = 800;
+
+        shooter_settings.min_hood_angle = 0.8f;
+        shooter_settings.max_hood_angle = 0.8f;
+
+        shooter_settings.voltage_gate_opened = 2.015f;
+        shooter_settings.voltage_gate_closed = 1.610f;
+        shooter_settings.max_delta_voltage = 0.3f;
+
+        shooter_settings.dist_from_center = -1.811;
+
+        shooter_settings.tuning_hood_angle = 0.8f;
+        shooter_settings.tuning_flywheel_velocity = 1420f;
+    };
+
+    static { /// init flywheel settings ///
+        shooter_settings.flywheel_settings.kP = 0.005f;
+        shooter_settings.flywheel_settings.kV = 0.00036f;
+        shooter_settings.flywheel_settings.kS = 0.12f;
+        shooter_settings.flywheel_settings.min_shooter_rpm = 1370;
+        shooter_settings.flywheel_settings.max_shooter_rpm = 1480;
+        shooter_settings.flywheel_settings.max_delta_speed = 100; /// ticks / s
+        shooter_settings.flywheel_settings.nominalVoltage = 12.0f; /// target
+    }
 
     /// -------------------------------------------------------------------------------------- ///
     /// -------------------------------------------------------------------------------------- ///
@@ -55,7 +110,9 @@ public class LittleDash {
         turret = new Turret(hardwareMap, turret_settings);
         shooter = new Shooter(hardwareMap, shooter_settings);
 
-        sys_states = SystemStates.NOTHING;
+        // limelightTracking = new LimelightTracking(hardwareMap);
+
+        sys_states = SystemStates.DEFAULT;
     }
 
     public void handleControls(Gamepad gamepad, Gamepad prev_gamepad){
@@ -73,31 +130,58 @@ public class LittleDash {
             );
         }
 
-        /// ---> control state manager <--- ///
-        if(gamepad.square){ sys_states = SystemStates.SHOOTING; }
+        if(gamepad.square){
+            sys_states = SystemStates.SHOOTING;
+        }
+
+        /// ---> update if collect xor reverse (if both no) <--- ///
+        boolean during_shooting = (
+            sys_states == SystemStates.SHOOTING ||
+            sys_states == SystemStates.SUDDEN_STOP_SHOOTING
+        );
+
+        if((gamepad.left_bumper || gamepad.right_bumper) && !during_shooting){
+            if(gamepad.left_bumper && !prev_gamepad.left_bumper){
+                sys_states = (sys_states == SystemStates.REVERSE_INTAKE
+                    ? SystemStates.DEFAULT : SystemStates.REVERSE_INTAKE
+                );
+            }else if(gamepad.right_bumper && !prev_gamepad.right_bumper){
+                sys_states = (sys_states == SystemStates.INTAKE
+                    ? SystemStates.DEFAULT : SystemStates.INTAKE
+                );
+            }
+        }
     }
 
     public void updateStates(){
-        if(sys_states == SystemStates.INTAKE){
+        if(sys_states == SystemStates.SHOOTING && !turret.isReady()){
+            sys_states = SystemStates.SUDDEN_STOP_SHOOTING; /// this became bad ///
+        }
+
+        if(sys_states == SystemStates.DEFAULT){ /// default state ///
+            intakeTransfer.feedOff(); /// intake & transfer off ///
+            shooter.shooterState = Shooter.ShooterState.RUNNING;
+        }else if(sys_states == SystemStates.INTAKE){ /// intake ///
             intakeTransfer.feedCollect();
-            shooter.noShoot();
-        }else if(sys_states == SystemStates.REVERSE_INTAKE){
+            shooter.shooterState = Shooter.ShooterState.RUNNING;
+        }else if(sys_states == SystemStates.REVERSE_INTAKE){ /// reverse ///
             intakeTransfer.feedReverse();
-            shooter.noShoot();
-        }else if(sys_states == SystemStates.SHOOTING){
-            intakeTransfer.feedShoot();
-            shooter.tryShoot();
-        }else if(sys_states == SystemStates.SUDDEN_STOP_SHOOTING){
-            intakeTransfer.setPowers(0, -1);
-            shooter.setGateClosed();
+            shooter.shooterState = Shooter.ShooterState.RUNNING;
+        }else if(sys_states == SystemStates.SHOOTING){ /// cycle ///
+            if(shooter.isGateOpened()){ intakeTransfer.feedShoot(); }else{ intakeTransfer.feedOff(); }
+            shooter.shooterState = Shooter.ShooterState.SHOOTING;
+
+            if(shooter.isShootingFinished()){
+                sys_states = SystemStates.DEFAULT;
+            }
+        }else if(sys_states == SystemStates.SUDDEN_STOP_SHOOTING){ /// turret is rotating ///
+            intakeTransfer.setPowers(0, -1); shooter.setGateClosed();
+            shooter.shooterState = Shooter.ShooterState.RUNNING;
 
             /// ---> needs to be implemented <--- ///
-            // if(turret.isReady() && shooter.isGateClosed()){
-            //
-            // }
-        }else if(sys_states == SystemStates.NOTHING){
-            intakeTransfer.feedOff();
-            shooter.noShoot();
+            if(turret.isReady() && shooter.isGateClosed()){
+                sys_states = SystemStates.SHOOTING;
+            }
         }
     }
 
@@ -132,9 +216,20 @@ public class LittleDash {
         telemetry.addData("follower x : ", driveTrain.follower.pose().x());
         telemetry.addData("follower y : ", driveTrain.follower.pose().y());
         telemetry.addData("follower heading : ", driveTrain.follower.pose().heading());
-        telemetry.addLine();
+
+        telemetry.addLine("\n------> servo analogs <------");
         telemetry.addData("servo gate voltage : ", shooter.getServoAnalog());
         telemetry.addData("servo turret voltage : ", turret.getServoAnalog());
+
+        telemetry.addLine("------> is ready for each system <------");
+        telemetry.addData("turret - isReady -> ", turret.isReady());
+        telemetry.addData("flywheel - isReady", shooter.flywheel.isReady());
+
+        telemetry.addLine("------> robot states <------");
+        telemetry.addData("robot state : ", sys_states);
+        telemetry.addData("shooter state : ", shooter.shooterState);
+
+        // telemetry.addData("limelight check april tags : ", limelightTracking.checkApriltags());
 
         telemetry.update();
     }

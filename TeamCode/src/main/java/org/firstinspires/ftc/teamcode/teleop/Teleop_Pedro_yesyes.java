@@ -22,7 +22,9 @@ public class Teleop_Pedro_yesyes extends LinearOpMode {
 
     /// starting pose for red alliance ///
     private Pose starting_pose = new Pose(9, 9, Math.toRadians(90));
-    private Gamepad gamepad_now, gamepad_old;
+
+    private Gamepad gamepad1_now = new Gamepad(), gamepad1_old = new Gamepad();
+    private Gamepad gamepad2_now = new Gamepad(), gamepad2_old = new Gamepad();
 
     public List <LynxModule> lynxModules;
 
@@ -32,6 +34,7 @@ public class Teleop_Pedro_yesyes extends LinearOpMode {
         telemetry.update(); /// status update to driver hub ///
 
         GlobalStates.runningState = GlobalStates.RunningState.TELEOP;
+        GlobalStates.alliance = GlobalStates.Alliances.RED;
 
         /// ---> init classes <--- ///
         lilDash = new LittleDash(hardwareMap);
@@ -45,22 +48,22 @@ public class Teleop_Pedro_yesyes extends LinearOpMode {
 
         if(isStopRequested()){ return; }
 
-        gamepad_old = new Gamepad();
-
         for(; opModeIsActive(); ) {
             for(LynxModule hub : lynxModules){
                 hub.clearBulkCache();
             }
 
-            /// ---> update classes <--- ///
-            gamepad_now = gamepad1;
+            /// ---> copy controllers (no change during this loop time) <--- ///
+            gamepad1_old.copy(gamepad1_now); gamepad2_old.copy(gamepad2_now);
+            gamepad1_now.copy(gamepad1); gamepad2_now.copy(gamepad2);
 
-            lilDash.handleControls(gamepad_now, gamepad_old);
+            /// ---> update classes & telemetry <--- ///
+            lilDash.handleControls(gamepad1_now, gamepad1_old);
             lilDash.updateStates();
-            lilDash.updateFieldCentric(gamepad_now);
+            lilDash.updateFieldCentric(gamepad1_now);
 
-            /// copy gamepad and update telemetry ///
-            gamepad_old = gamepad_now;
+            telemetry.addData("triangle : ", gamepad1_now.triangle);
+
             lilDash.updateTelemetry(telemetry);
         }
 

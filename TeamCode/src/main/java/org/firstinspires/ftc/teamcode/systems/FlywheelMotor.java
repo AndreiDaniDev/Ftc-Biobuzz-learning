@@ -48,7 +48,12 @@ public class FlywheelMotor {
     /// pid calculations ///
     public void setPower(double param_target_velocity){
         double active_velocity = motorShooter.getVelocity();
-        target_velocity = param_target_velocity;
+
+        target_velocity = MathTricks.clamp(
+            param_target_velocity,
+            this.settings.min_shooter_rpm,
+            this.settings.max_shooter_rpm
+        );
 
         double error = target_velocity - active_velocity;
         double voltageScaling = this.settings.nominalVoltage / volageSensor.getVoltage();

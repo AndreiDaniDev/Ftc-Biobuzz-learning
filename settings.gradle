@@ -6,5 +6,6 @@ pluginManagement {
     }
 }
 
+rootProject.name = 'BIOBUZZ_MiniDash'
 include ':FtcRobotController'
 include ':TeamCode'
