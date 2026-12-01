@@ -21,8 +21,17 @@ public class DriveTrainPedro {
         follower = Constants.create(hardwareMap);
     }
 
+    public void updateRobotCentric(Gamepad gamepad){
+        follower.manual(
+            -gamepad.left_stick_y,
+            -gamepad.left_stick_x,
+            -gamepad.right_stick_x
+        );
+    }
+
     public void updateFieldCentric(Gamepad gamepad) {
-        double turn_value = turn_multiplier * (-gamepad.left_trigger + gamepad.right_trigger);
+        // double turn_value = turn_multiplier * (-gamepad.left_trigger + gamepad.right_trigger);
+        double turn_value = turn_multiplier * gamepad.right_stick_x;
 
         /// super simple drive :) ///
         DrivePowers powers = ManualDrive.fieldCentric(
@@ -33,6 +42,5 @@ public class DriveTrainPedro {
         );
 
         follower.manual(powers);
-        follower.update();
     }
 }

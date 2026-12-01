@@ -8,15 +8,11 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 
 import org.firstinspires.ftc.teamcode.LittleDash;
 import org.firstinspires.ftc.teamcode.systems.helpers.GlobalStates;
-import org.firstinspires.ftc.teamcode.systems.DriveTrainPedro;
-import org.firstinspires.ftc.teamcode.systems.IntakeTransfer;
-import org.firstinspires.ftc.teamcode.systems.Shooter;
-import org.firstinspires.ftc.teamcode.systems.Turret;
 
 import java.util.List;
 
-@TeleOp(name = "TeleOP - Pedro - Field Centric", group = "Linear OpMode")
-public class Teleop_Pedro_yesyes extends LinearOpMode {
+@TeleOp(name = "TeleOP - Field Centric", group = "Linear OpMode")
+public class Teleop_Field_Centric extends LinearOpMode {
 
     private LittleDash lilDash;
 
@@ -62,7 +58,9 @@ public class Teleop_Pedro_yesyes extends LinearOpMode {
             lilDash.updateStates();
             lilDash.updateFieldCentric(gamepad1_now);
 
-            telemetry.addData("triangle : ", gamepad1_now.triangle);
+            if(lilDash.sys_states == LittleDash.SystemStates.INTAKE){
+                gamepad1.rumble(100); /// 100 ms
+            }
 
             lilDash.updateTelemetry(telemetry);
         }

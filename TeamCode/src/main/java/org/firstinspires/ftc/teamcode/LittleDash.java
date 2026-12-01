@@ -27,11 +27,11 @@ public class LittleDash {
     public static Shooter.Settings shooter_settings = new Shooter.Settings();
 
     /// ---> little states and starting pose <--- ///
-    private enum SystemStates {
+    public enum SystemStates {
         INTAKE, REVERSE_INTAKE, SHOOTING, SUDDEN_STOP_SHOOTING, DEFAULT
     };
 
-    private SystemStates sys_states;
+    public SystemStates sys_states;
 
     public static Pose starting_pose = new Pose(9, 9, Math.toRadians(90));
 
@@ -115,14 +115,14 @@ public class LittleDash {
         sys_states = SystemStates.DEFAULT;
     }
 
-    public void handleControls(Gamepad gamepad, Gamepad prev_gamepad){
-        if(gamepad.triangle && !prev_gamepad.triangle){
-            intakeTransfer.toggleFlower();
-        }
+    public static double trigger_threshold = 0.5f;
+    public boolean toggleTrigger(double now, double old){
+        return now >= trigger_threshold && old < trigger_threshold;
+    }
 
-        if(gamepad.dpad_down){ /// reset pose ///
-            driveTrain.follower.setPose(starting_pose);
-        }
+    public void handleControls(Gamepad gamepad, Gamepad prev_gamepad){
+        // if(gamepad.triangle && !prev_gamepad.triangle){ intakeTransfer.toggleFlower(); }
+        if(gamepad.dpad_down){ driveTrain.follower.setPose(starting_pose); }
 
         if(gamepad.touchpad && !prev_gamepad.touchpad){
             GlobalStates.runningState = ((GlobalStates.runningState != GlobalStates.RunningState.TUNING)
@@ -130,7 +130,13 @@ public class LittleDash {
             );
         }
 
-        if(gamepad.square){
+        // if(gamepad.square){ sys_states = SystemStates.SHOOTING; }
+
+        if(toggleTrigger(gamepad.left_trigger, prev_gamepad.left_trigger)){
+            intakeTransfer.toggleFlower();
+        }
+
+        if(toggleTrigger(gamepad.right_trigger, prev_gamepad.right_trigger)){
             sys_states = SystemStates.SHOOTING;
         }
 
@@ -172,7 +178,7 @@ public class LittleDash {
             shooter.shooterState = Shooter.ShooterState.SHOOTING;
 
             if(shooter.isShootingFinished()){
-                sys_states = SystemStates.DEFAULT;
+                sys_states = SystemStates.INTAKE;
             }
         }else if(sys_states == SystemStates.SUDDEN_STOP_SHOOTING){ /// turret is rotating ///
             intakeTransfer.setPowers(0, -1); shooter.setGateClosed();
@@ -185,15 +191,20 @@ public class LittleDash {
         }
     }
 
-    /// ---> reset pose <--- ///
-    public void setPose(Pose pose){ driveTrain.follower.setPose(pose); }
-
     /// -------------------------------------------------------------------------------------- ///
     /// -------------------------------------------------------------------------------------- ///
     /// -------------------------------------------------------------------------------------- ///
 
     public void updateRobotCentric(Gamepad gamepad){
         /// ---> needs to be implemented <--- ///
+        Pose pose = driveTrain.follower.pose();
+        Point2D goal = GoalManager.getGoalPose(pose.x(), pose.y());
+
+        /// ---> update classes <--- ///
+        driveTrain.updateRobotCentric(gamepad);
+
+        turret.update_turret(pose, goal);
+        shooter.update_shooter(pose, goal, turret.isReady());
     }
 
     public void updateFieldCentric(Gamepad gamepad){
