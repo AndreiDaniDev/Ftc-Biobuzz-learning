@@ -27,6 +27,7 @@ public class DriveTrainPedro {
             -gamepad.left_stick_x,
             -gamepad.right_stick_x
         );
+        follower.update();
     }
 
     public void updateFieldCentric(Gamepad gamepad) {
@@ -42,5 +43,6 @@ public class DriveTrainPedro {
         );
 
         follower.manual(powers);
+        follower.update();
     }
 }
