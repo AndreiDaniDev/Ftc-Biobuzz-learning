@@ -28,7 +28,7 @@ public class FlywheelMotor {
     private Settings settings;
 
     private VoltageSensor volageSensor;
-    private double target_velocity;
+    public double target_velocity;
 
     public FlywheelMotor(HardwareMap hardwareMap, Settings settings){
         this.settings = settings;
@@ -66,6 +66,8 @@ public class FlywheelMotor {
 
         motorShooter.setPower(pow);
     }
+
+    public double getVelocity(){ return motorShooter.getVelocity(); }
 
     public boolean isReady(){
         return Math.abs(target_velocity - motorShooter.getVelocity()) <= this.settings.max_delta_speed;

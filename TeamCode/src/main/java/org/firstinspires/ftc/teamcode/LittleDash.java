@@ -110,7 +110,7 @@ public class LittleDash {
         turret = new Turret(hardwareMap, turret_settings);
         shooter = new Shooter(hardwareMap, shooter_settings);
 
-        // limelightTracking = new LimelightTracking(hardwareMap);
+        limelightTracking = new LimelightTracking(hardwareMap);
 
         sys_states = SystemStates.DEFAULT;
     }
@@ -224,6 +224,7 @@ public class LittleDash {
     /// -------------------------------------------------------------------------------------- ///
 
     public void updateTelemetry(Telemetry telemetry){
+        telemetry.addLine("------> odometry values <------");
         telemetry.addData("follower x : ", driveTrain.follower.pose().x());
         telemetry.addData("follower y : ", driveTrain.follower.pose().y());
         telemetry.addData("follower heading : ", driveTrain.follower.pose().heading());
@@ -231,6 +232,10 @@ public class LittleDash {
         telemetry.addLine("\n------> servo analogs <------");
         telemetry.addData("servo gate voltage : ", shooter.getServoAnalog());
         telemetry.addData("servo turret voltage : ", turret.getServoAnalog());
+
+        telemetry.addLine("\n------> shooter & flywheel <------");
+        telemetry.addData("shooter flywheel velocity : ", shooter.flywheel.getVelocity());
+        telemetry.addData("shooter flywheel target vel : ", shooter.flywheel.target_velocity);
 
         telemetry.addLine("------> is ready for each system <------");
         telemetry.addData("turret - isReady -> ", turret.isReady());
@@ -240,7 +245,7 @@ public class LittleDash {
         telemetry.addData("robot state : ", sys_states);
         telemetry.addData("shooter state : ", shooter.shooterState);
 
-        // telemetry.addData("limelight check april tags : ", limelightTracking.checkApriltags());
+        telemetry.addData("limelight check april tags : ", limelightTracking.checkApriltags());
 
         telemetry.update();
     }

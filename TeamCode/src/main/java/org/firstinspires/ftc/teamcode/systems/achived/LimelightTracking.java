@@ -24,10 +24,12 @@ public class LimelightTracking {
             ? BLUE_APRIL_TAG_PIPELINE : RED_APRIL_TAG_PIPELINE
         );
         limelight.pipelineSwitch(pipeline); /// pipeline for pollen tracking ///
+
+        limelight.start(); /// !!! ///
     }
 
     public boolean checkApriltags(){
         LLResult result = limelight.getLatestResult();
-        return (result != null && result.isValid());
+        return (result != null && result.isValid() && !result.getFiducialResults().isEmpty());
     }
 }
