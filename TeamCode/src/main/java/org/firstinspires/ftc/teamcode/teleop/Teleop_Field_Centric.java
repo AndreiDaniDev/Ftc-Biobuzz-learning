@@ -22,8 +22,6 @@ public class Teleop_Field_Centric extends LinearOpMode {
     private Gamepad gamepad1_now = new Gamepad(), gamepad1_old = new Gamepad();
     private Gamepad gamepad2_now = new Gamepad(), gamepad2_old = new Gamepad();
 
-    public List <LynxModule> lynxModules;
-
     @Override
     public void runOpMode() throws InterruptedException {
         telemetry.addData("status : ", "initialized :)");
@@ -34,21 +32,12 @@ public class Teleop_Field_Centric extends LinearOpMode {
 
         /// ---> init classes <--- ///
         lilDash = new LittleDash(hardwareMap);
-        lynxModules = hardwareMap.getAll(LynxModule.class);
-
-        for(LynxModule hub : lynxModules){
-            hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
-        }
 
         waitForStart();
 
         if(isStopRequested()){ return; }
 
         for(; opModeIsActive(); ) {
-            for(LynxModule hub : lynxModules){
-                hub.clearBulkCache();
-            }
-
             /// ---> copy controllers (no change during this loop time) <--- ///
             gamepad1_old.copy(gamepad1_now); gamepad2_old.copy(gamepad2_now);
             gamepad1_now.copy(gamepad1); gamepad2_now.copy(gamepad2);

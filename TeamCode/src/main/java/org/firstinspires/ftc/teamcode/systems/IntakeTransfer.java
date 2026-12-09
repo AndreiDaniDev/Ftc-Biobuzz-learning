@@ -68,6 +68,9 @@ public class IntakeTransfer {
         motorTransfer.setPower(0);
     }
 
+    public void setRampDown(){ servoRamp.setPosition(ramp_angle_low); }
+    public void setRampUp(){ servoRamp.setPosition(ramp_angle_high); }
+
     /// flower ramp methods ///
     public void toggleFlower(){
         collecting_flower = !collecting_flower;

@@ -11,21 +11,14 @@ import org.firstinspires.ftc.teamcode.systems.helpers.GlobalStates;
 
 @Configurable
 public class LimelightTracking {
-    Limelight3A limelight;
+    public Limelight3A limelight;
 
-    static int POLLEN_PIPELINE = 0;
-    static int BLUE_APRIL_TAG_PIPELINE = 1;
-    static int RED_APRIL_TAG_PIPELINE = 2;
+    public static int POLLEN_PIPELINE = 0;
+    public static int BLUE_APRIL_TAG_PIPELINE = 1;
+    public static int RED_APRIL_TAG_PIPELINE = 2;
 
     public LimelightTracking(HardwareMap hardwareMap){
         limelight = hardwareMap.get(Limelight3A.class, "limelight");
-
-        int pipeline = (GlobalStates.alliance == GlobalStates.Alliances.BLUE
-            ? BLUE_APRIL_TAG_PIPELINE : RED_APRIL_TAG_PIPELINE
-        );
-        limelight.pipelineSwitch(pipeline); /// pipeline for pollen tracking ///
-
-        limelight.start(); /// !!! ///
     }
 
     public boolean checkApriltags(){

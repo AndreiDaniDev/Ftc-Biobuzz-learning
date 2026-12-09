@@ -2,10 +2,15 @@ package org.firstinspires.ftc.teamcode;
 
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.math.Pose;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.I2cDeviceSynchSimple;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.systems.DriveTrainPedro;
 import org.firstinspires.ftc.teamcode.systems.IntakeTransfer;
 import org.firstinspires.ftc.teamcode.systems.Shooter;
@@ -13,7 +18,8 @@ import org.firstinspires.ftc.teamcode.systems.Turret;
 import org.firstinspires.ftc.teamcode.systems.achived.LimelightTracking;
 import org.firstinspires.ftc.teamcode.systems.helpers.GlobalStates;
 import org.firstinspires.ftc.teamcode.systems.helpers.GoalManager;
-import org.firstinspires.ftc.teamcode.systems.helpers.Point2D;
+
+import java.util.List;
 
 @Configurable
 public class LittleDash {
@@ -22,6 +28,8 @@ public class LittleDash {
     public Shooter shooter;
     public Turret turret;
     public LimelightTracking limelightTracking;
+
+    public List<LynxModule> lynxModules;
 
     public static Turret.Settings turret_settings = new Turret.Settings();
     public static Shooter.Settings shooter_settings = new Shooter.Settings();
@@ -33,7 +41,7 @@ public class LittleDash {
 
     public SystemStates sys_states;
 
-    public static Pose starting_pose = new Pose(9, 9, Math.toRadians(90));
+    public static Pose starting_pose = new Pose(41, 64, Math.toRadians(180));
 
     /// -------------------------------------------------------------------------------------- ///
     /// -------------------------------------------------------------------------------------- ///
@@ -56,7 +64,7 @@ public class LittleDash {
         turret_settings.max_delta_voltage = 0.3f;
 
         turret_settings.dist_from_center = -1.811;
-        turret_settings.turret_angle_offset = -6f;
+        turret_settings.turret_angle_offset = -90f;
 
         turret_settings.tuning_turret_angle = 0.5025;
     };
@@ -112,7 +120,16 @@ public class LittleDash {
 
         limelightTracking = new LimelightTracking(hardwareMap);
 
+        /// ---> caching motors <--- ///
+        lynxModules = hardwareMap.getAll(LynxModule.class);
+        for(LynxModule hub : lynxModules){
+            hub.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
+        }
+
         sys_states = SystemStates.DEFAULT;
+
+        intakeTransfer.setRampUp();
+        this.update();
     }
 
     public static double trigger_threshold = 0.5f;
@@ -123,6 +140,7 @@ public class LittleDash {
     public void handleControls(Gamepad gamepad, Gamepad prev_gamepad){
         // if(gamepad.triangle && !prev_gamepad.triangle){ intakeTransfer.toggleFlower(); }
         if(gamepad.dpad_down){ driveTrain.follower.setPose(starting_pose); }
+        if(gamepad.circle){ sys_states = SystemStates.DEFAULT; }
 
         if(gamepad.touchpad && !prev_gamepad.touchpad){
             GlobalStates.runningState = ((GlobalStates.runningState != GlobalStates.RunningState.TUNING)
@@ -132,12 +150,16 @@ public class LittleDash {
 
         // if(gamepad.square){ sys_states = SystemStates.SHOOTING; }
 
-        if(toggleTrigger(gamepad.left_trigger, prev_gamepad.left_trigger)){
+        if(toggleTrigger(gamepad.left_trigger, prev_gamepad.left_trigger) ||
+            (gamepad.right_stick_button && !prev_gamepad.right_stick_button)
+        ){
             intakeTransfer.toggleFlower();
         }
 
-        if(toggleTrigger(gamepad.right_trigger, prev_gamepad.right_trigger)){
+        if(toggleTrigger(gamepad.right_trigger, prev_gamepad.right_trigger) && shooter.shooterState != Shooter.ShooterState.SHOOTING){
             sys_states = SystemStates.SHOOTING;
+            shooter.shooterState = Shooter.ShooterState.SHOOTING;
+            shooter.resetTimestamp();
         }
 
         /// ---> update if collect xor reverse (if both no) <--- ///
@@ -174,6 +196,8 @@ public class LittleDash {
             intakeTransfer.feedReverse();
             shooter.shooterState = Shooter.ShooterState.RUNNING;
         }else if(sys_states == SystemStates.SHOOTING){ /// cycle ///
+            shooter.setGateOpened();
+
             if(shooter.isGateOpened()){ intakeTransfer.feedShoot(); }else{ intakeTransfer.feedOff(); }
             shooter.shooterState = Shooter.ShooterState.SHOOTING;
 
@@ -195,28 +219,29 @@ public class LittleDash {
     /// -------------------------------------------------------------------------------------- ///
     /// -------------------------------------------------------------------------------------- ///
 
-    public void updateRobotCentric(Gamepad gamepad){
+    public void update(){
+        for(LynxModule hub : lynxModules){
+            hub.clearBulkCache();
+        }
+
         /// ---> needs to be implemented <--- ///
         Pose pose = driveTrain.follower.pose();
-        Point2D goal = GoalManager.getGoalPose(pose.x(), pose.y());
-
-        /// ---> update classes <--- ///
-        driveTrain.updateRobotCentric(gamepad);
+        Pose goal = GoalManager.getGoalPose(pose.x(), pose.y());
 
         turret.update_turret(pose, goal);
         shooter.update_shooter(pose, goal, turret.isReady());
+
+        driveTrain.follower.update();
+    }
+
+    public void updateRobotCentric(Gamepad gamepad){
+        driveTrain.updateRobotCentric(gamepad);
+        this.update(); /// update ///
     }
 
     public void updateFieldCentric(Gamepad gamepad){
-        /// ---> pose and goal points <--- ///
-        Pose pose = driveTrain.follower.pose();
-        Point2D goal = GoalManager.getGoalPose(pose.x(), pose.y());
-
-        /// ---> update classes <--- ///
         driveTrain.updateFieldCentric(gamepad);
-
-        turret.update_turret(pose, goal);
-        shooter.update_shooter(pose, goal, turret.isReady());
+        this.update(); /// update ///
     }
 
     /// -------------------------------------------------------------------------------------- ///
@@ -227,7 +252,11 @@ public class LittleDash {
         telemetry.addLine("------> odometry values <------");
         telemetry.addData("follower x : ", driveTrain.follower.pose().x());
         telemetry.addData("follower y : ", driveTrain.follower.pose().y());
-        telemetry.addData("follower heading : ", driveTrain.follower.pose().heading());
+        telemetry.addData("follower heading : ", Math.toDegrees(driveTrain.follower.pose().heading()));
+
+        // telemetry.addData("pinpoint x : ", pinpoint_maka.getPosX(DistanceUnit.INCH));
+        // telemetry.addData("pinpoint y : ", pinpoint_maka.getPosY(DistanceUnit.INCH));
+        // telemetry.addData("pinpoint heading : ", pinpoint_maka.getHeading(AngleUnit.DEGREES));
 
         telemetry.addLine("\n------> servo analogs <------");
         telemetry.addData("servo gate voltage : ", shooter.getServoAnalog());
@@ -245,6 +274,8 @@ public class LittleDash {
         telemetry.addData("robot state : ", sys_states);
         telemetry.addData("shooter state : ", shooter.shooterState);
 
+        telemetry.addLine("------> limelight data <------");
+        telemetry.addData("limelight check april tags : ", limelightTracking.checkApriltags());
         telemetry.addData("limelight check april tags : ", limelightTracking.checkApriltags());
 
         telemetry.update();

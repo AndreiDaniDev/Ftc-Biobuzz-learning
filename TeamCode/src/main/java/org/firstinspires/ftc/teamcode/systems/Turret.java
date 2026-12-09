@@ -9,7 +9,6 @@ import com.qualcomm.robotcore.util.Range;
 import org.firstinspires.ftc.teamcode.systems.helpers.GlobalStates;
 import org.firstinspires.ftc.teamcode.systems.helpers.GoalManager;
 import org.firstinspires.ftc.teamcode.systems.helpers.MathTricks;
-import org.firstinspires.ftc.teamcode.systems.helpers.Point2D;
 import dev.frozenmilk.dairy.cachinghardware.CachingServo;
 
 public class Turret {
@@ -57,7 +56,7 @@ public class Turret {
         servoRightt.setPosition(angle);
     }
 
-    public void update_turret(Pose follower_pose, Point2D goal){
+    public void update_turret(Pose follower_pose, Pose goal){
         if(GlobalStates.runningState == GlobalStates.RunningState.TUNING){
             /// do not update anything - reason TUNING ///
             target_servo_pos = this.settings.tuning_turret_angle;
@@ -68,14 +67,14 @@ public class Turret {
         double heading = MathTricks.angleWrap(follower_pose.heading());
 
         /// get 2d points for shooter center and hive pose :D ///
-        Point2D shooter_world = new Point2D(
+        Pose shooter_world = new Pose(
             x + (this.settings.dist_from_center * Math.cos(heading)),
             y + (this.settings.dist_from_center * Math.sin(heading))
         );
 
         /// angle computing ///
         double hive_offset = GoalManager.getHiveOffsetX(x, y, goal);
-        double angle = Math.atan2(goal.y - shooter_world.y, goal.x - shooter_world.x + hive_offset);
+        double angle = Math.atan2(goal.y() - shooter_world.y(), goal.x() - shooter_world.x() + hive_offset);
 
         double relative_angle = MathTricks.angleWrap(angle - heading + Math.toRadians(this.settings.turret_angle_offset));
 

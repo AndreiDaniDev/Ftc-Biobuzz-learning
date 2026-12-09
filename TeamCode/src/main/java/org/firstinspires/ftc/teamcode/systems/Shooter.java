@@ -9,7 +9,6 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.systems.helpers.GoalManager;
 import org.firstinspires.ftc.teamcode.systems.helpers.GlobalStates;
 import org.firstinspires.ftc.teamcode.systems.helpers.MathTricks;
-import org.firstinspires.ftc.teamcode.systems.helpers.Point2D;
 
 import dev.frozenmilk.dairy.cachinghardware.CachingServo;
 
@@ -92,13 +91,17 @@ public class Shooter {
         return (shootTimer.milliseconds() - last_timestamp > this.settings.max_cycle_time_ms);
     }
 
+    public void resetTimestamp(){
+        last_timestamp = shootTimer.milliseconds();
+    }
+
     /// ---> update shooter subsystems <--- ///
-    public void update_shooter(Pose follower_pose, Point2D goal, boolean is_turret_ready){
+    public void update_shooter(Pose follower_pose, Pose goal, boolean is_turret_ready){
         double x = follower_pose.x(), y = follower_pose.y(), heading = follower_pose.heading();
         double hive_offset = GoalManager.getHiveOffsetX(x, y, goal);
 
         double distance_to_hive = Math.hypot(
-            x - goal.x + hive_offset, y - goal.y
+            x - goal.x() + hive_offset, y - goal.y()
         ) + this.settings.dist_from_center;
 
         /// do this :) ///
@@ -119,6 +122,10 @@ public class Shooter {
             this.settings.max_hood_angle
         );
 
+        if(shooterState == ShooterState.SHOOTING && previousState != ShooterState.SHOOTING){
+            resetTimestamp();
+        }
+
         switch(shooterState){
             case RUNNING:
                 setGateClosed();
@@ -132,11 +139,6 @@ public class Shooter {
 
                 if(!(flywheel.isReady() && is_turret_ready)) {
                     shooterState = ShooterState.RUNNING; break;
-                }
-
-                /// take a time stamp ///
-                if(previousState != ShooterState.SHOOTING){
-                    last_timestamp = shootTimer.milliseconds();
                 }
 
                 setGateOpened(); /// open gate and shoot ///
@@ -160,6 +162,5 @@ public class Shooter {
 
     public double compute_hood_angle(double dist){
         return 0.8f;
-        // return MathTricks.clamp(0.8f, this.settings.min_hood_angle, this.settings.max_hood_angle); /// need to put
     }
 }
