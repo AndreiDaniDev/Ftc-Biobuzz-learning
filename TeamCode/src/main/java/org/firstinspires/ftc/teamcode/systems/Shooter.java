@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.systems.motor_controllers.PVS_Motor;
 import org.firstinspires.ftc.teamcode.systems.helpers.GoalManager;
 import org.firstinspires.ftc.teamcode.systems.helpers.GlobalStates;
 import org.firstinspires.ftc.teamcode.systems.helpers.MathTricks;
@@ -42,7 +43,7 @@ public class Shooter {
         public double voltage_gate_opened = 0f;
         public double max_delta_voltage = 0f;
 
-        public FlywheelMotor.Settings flywheel_settings = new FlywheelMotor.Settings();
+        public PVS_Motor.Settings flywheel_settings = new PVS_Motor.Settings();
     }
 
     /// shooter states and timer ///
@@ -53,14 +54,14 @@ public class Shooter {
     private double last_timestamp = 0;
 
     private Settings settings;
-    public FlywheelMotor flywheel;
+    public PVS_Motor flywheel;
 
     /// ---> class constructor <--- ///
     public Shooter(HardwareMap hardwareMap, Settings settings){
         this.settings = settings;
 
         /// ---> init motors & sensors & subclasses <--- ///
-        flywheel = new FlywheelMotor(hardwareMap, this.settings.flywheel_settings);
+        flywheel = new PVS_Motor(hardwareMap, this.settings.flywheel_settings);
         servoGate = new CachingServo(hardwareMap.get(Servo.class, this.settings.servo_gate_name));
         servoHood = new CachingServo(hardwareMap.get(Servo.class, this.settings.servo_hood_name));
         servoGateAnalog = hardwareMap.get(AnalogInput.class, this.settings.servo_gate_analog_name);

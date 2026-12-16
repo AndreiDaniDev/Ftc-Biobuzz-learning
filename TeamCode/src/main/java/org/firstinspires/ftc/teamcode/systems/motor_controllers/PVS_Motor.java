@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.systems;
+package org.firstinspires.ftc.teamcode.systems.motor_controllers;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -10,7 +10,7 @@ import org.firstinspires.ftc.teamcode.systems.helpers.MathTricks;
 
 import dev.frozenmilk.dairy.cachinghardware.CachingDcMotorEx;
 
-public class FlywheelMotor {
+public class PVS_Motor{
     private final CachingDcMotorEx motorShooter;
 
     public static class Settings{
@@ -30,7 +30,7 @@ public class FlywheelMotor {
     private VoltageSensor volageSensor;
     public double target_velocity;
 
-    public FlywheelMotor(HardwareMap hardwareMap, Settings settings){
+    public PVS_Motor(HardwareMap hardwareMap, Settings settings){
         this.settings = settings;
 
         motorShooter = new CachingDcMotorEx(hardwareMap.get(DcMotorEx.class, this.settings.motor_name));

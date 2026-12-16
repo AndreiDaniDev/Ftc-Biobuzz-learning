@@ -276,7 +276,6 @@ public class LittleDash {
 
         telemetry.addLine("------> limelight data <------");
         telemetry.addData("limelight check april tags : ", limelightTracking.checkApriltags());
-        telemetry.addData("limelight check april tags : ", limelightTracking.checkApriltags());
 
         telemetry.update();
     }
