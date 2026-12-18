@@ -28,8 +28,8 @@ public class Auto_Red_Detection extends LinearOpMode {
     public void runOpMode() throws InterruptedException {
         miniDash = new LittleDash(hardwareMap);
 
-        miniDash.limelightTracking.limelight.pipelineSwitch(LimelightTracking.RED_APRIL_TAG_PIPELINE);
-        miniDash.limelightTracking.limelight.start();
+        miniDash.vision.limelight.pipelineSwitch(LimelightTracking.RED_APRIL_TAG_PIPELINE);
+        miniDash.vision.limelight.start();
 
         Scheduler.reset();
 

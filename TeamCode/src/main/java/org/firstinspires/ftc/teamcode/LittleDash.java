@@ -27,7 +27,7 @@ public class LittleDash {
     public IntakeTransfer intakeTransfer;
     public Shooter shooter;
     public Turret turret;
-    public LimelightTracking limelightTracking;
+    public LimelightTracking vision;
 
     public List<LynxModule> lynxModules;
 
@@ -118,7 +118,7 @@ public class LittleDash {
         turret = new Turret(hardwareMap, turret_settings);
         shooter = new Shooter(hardwareMap, shooter_settings);
 
-        limelightTracking = new LimelightTracking(hardwareMap);
+        vision = new LimelightTracking(hardwareMap);
 
         /// ---> caching motors <--- ///
         lynxModules = hardwareMap.getAll(LynxModule.class);
@@ -275,7 +275,11 @@ public class LittleDash {
         telemetry.addData("shooter state : ", shooter.shooterState);
 
         telemetry.addLine("------> limelight data <------");
-        telemetry.addData("limelight check april tags : ", limelightTracking.checkApriltags());
+        telemetry.addData("limelight check april tags : ", vision.checkApriltags());
+
+        if(vision.limelight.isConnected() && vision.limelight.isRunning()){
+            vision.trackPollen(telemetry);
+        }
 
         telemetry.update();
     }
