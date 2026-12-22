@@ -1,21 +1,20 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
 import com.pedropathing.math.Pose;
-import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.Gamepad;
 
 import org.firstinspires.ftc.teamcode.LittleDash;
-import org.firstinspires.ftc.teamcode.systems.achived.LimelightTracking;
+import org.firstinspires.ftc.teamcode.systems.limelight_systems.LimelightDetection;
 import org.firstinspires.ftc.teamcode.systems.helpers.GlobalStates;
-
-import java.util.List;
 
 @TeleOp(name = "TeleOP - Detection", group = "Linear OpMode")
 public class Teleop_Detection extends LinearOpMode {
 
     private LittleDash lilDash;
+    private LimelightDetection detection;
 
     /// starting pose for red alliance ///
     private Pose starting_pose = new Pose(9, 9, Math.toRadians(90));
@@ -34,8 +33,8 @@ public class Teleop_Detection extends LinearOpMode {
         /// ---> init classes <--- ///
         lilDash = new LittleDash(hardwareMap);
 
-        lilDash.vision.limelight.start();
-        lilDash.vision.limelight.pipelineSwitch(LimelightTracking.POLLEN_PIPELINE);
+        detection = new LimelightDetection(hardwareMap);
+        detection.limelight.start();
 
         waitForStart();
 
@@ -53,6 +52,22 @@ public class Teleop_Detection extends LinearOpMode {
 
             if(lilDash.sys_states == LittleDash.SystemStates.INTAKE){
                 gamepad1.rumble(100); /// 100 ms
+            }
+
+            LLResultTypes.DetectorResult target = detection.getResult(lilDash.driveTrain.follower.pose());
+
+            telemetry.addData("exists in neural network : ", (target != null));
+
+            if(target != null){
+                telemetry.addLine("------> Limelight data <------");
+
+                Pose ballProjection = detection.ball_project(
+                    target.getTargetXDegrees(), target.getTargetYDegrees(), lilDash.driveTrain.follower.pose()
+                );
+
+                telemetry.addData("ball name & id : ", "%s %d", target.getClassName(), target.getClassId());
+                telemetry.addData("target x : ", ballProjection.x());
+                telemetry.addData("target y : ", ballProjection.y());
             }
 
             lilDash.updateTelemetry(telemetry);

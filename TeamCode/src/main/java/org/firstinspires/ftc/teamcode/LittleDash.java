@@ -1,23 +1,22 @@
 package org.firstinspires.ftc.teamcode;
 
 import com.bylazar.configurables.annotations.Configurable;
+import com.bylazar.telemetry.PanelsTelemetry;
+import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.math.Pose;
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.I2cDeviceSynchSimple;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.systems.DriveTrainPedro;
 import org.firstinspires.ftc.teamcode.systems.IntakeTransfer;
 import org.firstinspires.ftc.teamcode.systems.Shooter;
 import org.firstinspires.ftc.teamcode.systems.Turret;
-import org.firstinspires.ftc.teamcode.systems.achived.LimelightTracking;
+import org.firstinspires.ftc.teamcode.systems.limelight_systems.LimelightTracking;
 import org.firstinspires.ftc.teamcode.systems.helpers.GlobalStates;
 import org.firstinspires.ftc.teamcode.systems.helpers.GoalManager;
+import org.firstinspires.ftc.teamcode.systems.motor_controllers.BatteryVoltageClass;
 
 import java.util.List;
 
@@ -29,10 +28,15 @@ public class LittleDash {
     public Turret turret;
     public LimelightTracking vision;
 
+    BatteryVoltageClass batteryVoltageDS;
+
     public List<LynxModule> lynxModules;
 
     public static Turret.Settings turret_settings = new Turret.Settings();
     public static Shooter.Settings shooter_settings = new Shooter.Settings();
+
+    /// ---> telemetry for panels & graphs <--- ///
+    private final TelemetryManager panels = PanelsTelemetry.INSTANCE.getTelemetry();
 
     /// ---> little states and starting pose <--- ///
     public enum SystemStates {
@@ -99,11 +103,11 @@ public class LittleDash {
     };
 
     static { /// init flywheel settings ///
-        shooter_settings.flywheel_settings.kP = 0.005f;
-        shooter_settings.flywheel_settings.kV = 0.00036f;
-        shooter_settings.flywheel_settings.kS = 0.12f;
-        shooter_settings.flywheel_settings.min_shooter_rpm = 1370;
-        shooter_settings.flywheel_settings.max_shooter_rpm = 1480;
+        shooter_settings.flywheel_settings.kP = 0f;
+        shooter_settings.flywheel_settings.kV = 0f;
+        shooter_settings.flywheel_settings.kS = 0f;
+        shooter_settings.flywheel_settings.min_shooter_rpm = 0;
+        shooter_settings.flywheel_settings.max_shooter_rpm = 0;
         shooter_settings.flywheel_settings.max_delta_speed = 100; /// ticks / s
         shooter_settings.flywheel_settings.nominalVoltage = 12.0f; /// target
     }
@@ -119,6 +123,7 @@ public class LittleDash {
         shooter = new Shooter(hardwareMap, shooter_settings);
 
         vision = new LimelightTracking(hardwareMap);
+        batteryVoltageDS = new BatteryVoltageClass(hardwareMap);
 
         /// ---> caching motors <--- ///
         lynxModules = hardwareMap.getAll(LynxModule.class);
@@ -229,7 +234,7 @@ public class LittleDash {
         Pose goal = GoalManager.getGoalPose(pose.x(), pose.y());
 
         turret.update_turret(pose, goal);
-        shooter.update_shooter(pose, goal, turret.isReady());
+        shooter.update_shooter(pose, goal, batteryVoltageDS.getVoltage(), turret.isReady());
 
         driveTrain.follower.update();
     }
@@ -250,36 +255,51 @@ public class LittleDash {
 
     public void updateTelemetry(Telemetry telemetry){
         telemetry.addLine("------> odometry values <------");
-        telemetry.addData("follower x : ", driveTrain.follower.pose().x());
-        telemetry.addData("follower y : ", driveTrain.follower.pose().y());
-        telemetry.addData("follower heading : ", Math.toDegrees(driveTrain.follower.pose().heading()));
+        telemetry.addData("x : ", driveTrain.follower.pose().x());
+        telemetry.addData("y : ", driveTrain.follower.pose().y());
+        telemetry.addData("heading : ", Math.toDegrees(driveTrain.follower.pose().heading()));
+        telemetry.addData("dist to hive : ", shooter.distance_to_hive);
 
-        // telemetry.addData("pinpoint x : ", pinpoint_maka.getPosX(DistanceUnit.INCH));
-        // telemetry.addData("pinpoint y : ", pinpoint_maka.getPosY(DistanceUnit.INCH));
-        // telemetry.addData("pinpoint heading : ", pinpoint_maka.getHeading(AngleUnit.DEGREES));
+        panels.addData("graph.battery : ", batteryVoltageDS.getVoltage());
+
+        /// ---------------------------------------------------------------------------------- ///
+        /// ---------------------------------------------------------------------------------- ///
+        /// ---------------------------------------------------------------------------------- ///
 
         telemetry.addLine("\n------> servo analogs <------");
         telemetry.addData("servo gate voltage : ", shooter.getServoAnalog());
         telemetry.addData("servo turret voltage : ", turret.getServoAnalog());
 
+        /// ---------------------------------------------------------------------------------- ///
+        /// ---------------------------------------------------------------------------------- ///
+        /// ---------------------------------------------------------------------------------- ///
+
         telemetry.addLine("\n------> shooter & flywheel <------");
         telemetry.addData("shooter flywheel velocity : ", shooter.flywheel.getVelocity());
         telemetry.addData("shooter flywheel target vel : ", shooter.flywheel.target_velocity);
+
+        /// ---------------------------------------------------------------------------------- ///
+        /// ---------------------------------------------------------------------------------- ///
+        /// ---------------------------------------------------------------------------------- ///
 
         telemetry.addLine("------> is ready for each system <------");
         telemetry.addData("turret - isReady -> ", turret.isReady());
         telemetry.addData("flywheel - isReady", shooter.flywheel.isReady());
 
+        /// ---------------------------------------------------------------------------------- ///
+        /// ---------------------------------------------------------------------------------- ///
+        /// ---------------------------------------------------------------------------------- ///
+
         telemetry.addLine("------> robot states <------");
         telemetry.addData("robot state : ", sys_states);
         telemetry.addData("shooter state : ", shooter.shooterState);
 
+        /// ---------------------------------------------------------------------------------- ///
+        /// ---------------------------------------------------------------------------------- ///
+        /// ---------------------------------------------------------------------------------- ///
+
         telemetry.addLine("------> limelight data <------");
         telemetry.addData("limelight check april tags : ", vision.checkApriltags());
-
-        if(vision.limelight.isConnected() && vision.limelight.isRunning()){
-            vision.trackPollen(telemetry);
-        }
 
         telemetry.update();
     }

@@ -56,6 +56,8 @@ public class Shooter {
     private Settings settings;
     public PVS_Motor flywheel;
 
+    public double distance_to_hive;
+
     /// ---> class constructor <--- ///
     public Shooter(HardwareMap hardwareMap, Settings settings){
         this.settings = settings;
@@ -97,11 +99,11 @@ public class Shooter {
     }
 
     /// ---> update shooter subsystems <--- ///
-    public void update_shooter(Pose follower_pose, Pose goal, boolean is_turret_ready){
+    public void update_shooter(Pose follower_pose, Pose goal, double voltage, boolean is_turret_ready){
         double x = follower_pose.x(), y = follower_pose.y(), heading = follower_pose.heading();
         double hive_offset = GoalManager.getHiveOffsetX(x, y, goal);
 
-        double distance_to_hive = Math.hypot(
+        distance_to_hive = Math.hypot(
             x - goal.x() + hive_offset, y - goal.y()
         ) + this.settings.dist_from_center;
 
@@ -130,12 +132,12 @@ public class Shooter {
         switch(shooterState){
             case RUNNING:
                 setGateClosed();
-                flywheel.setPower(flywheel_target_speed);
+                flywheel.setPower(voltage, flywheel_target_speed);
                 servoHood.setPosition(hood_target_angle);
 
                 break;
             case SHOOTING:
-                flywheel.setPower(flywheel_target_speed);
+                flywheel.setPower(voltage, flywheel_target_speed);
                 servoHood.setPosition(hood_target_angle);
 
                 if(!(flywheel.isReady() && is_turret_ready)) {

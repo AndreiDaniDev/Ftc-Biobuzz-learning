@@ -46,7 +46,7 @@ public class PVS_Motor{
     public void stop(){ motorShooter.setPower(0); }
 
     /// pid calculations ///
-    public void setPower(double param_target_velocity){
+    public void setPower(double voltage, double param_target_velocity){
         double active_velocity = motorShooter.getVelocity();
 
         target_velocity = MathTricks.clamp(
@@ -56,7 +56,7 @@ public class PVS_Motor{
         );
 
         double error = target_velocity - active_velocity;
-        double voltageScaling = this.settings.nominalVoltage / volageSensor.getVoltage();
+        double voltageScaling = this.settings.nominalVoltage / voltage;
 
         double proportional = (this.settings.kP * error);
         double feedforward = (this.settings.kV * target_velocity) + this.settings.kS;
