@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.teleop;
 
+import com.pedropathing.api.Paths;
 import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -21,6 +23,8 @@ public class Teleop_Detection extends LinearOpMode {
 
     private Gamepad gamepad1_now = new Gamepad(), gamepad1_old = new Gamepad();
     private Gamepad gamepad2_now = new Gamepad(), gamepad2_old = new Gamepad();
+
+    private boolean following_ball = false;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -45,29 +49,49 @@ public class Teleop_Detection extends LinearOpMode {
             gamepad1_old.copy(gamepad1_now); gamepad2_old.copy(gamepad2_now);
             gamepad1_now.copy(gamepad1); gamepad2_now.copy(gamepad2);
 
-            /// ---> update classes & telemetry <--- ///
-            lilDash.handleControls(gamepad1_now, gamepad1_old);
-            lilDash.updateStates();
-            lilDash.updateFieldCentric(gamepad1_now);
-
-            if(lilDash.sys_states == LittleDash.SystemStates.INTAKE){
-                gamepad1.rumble(100); /// 100 ms
-            }
-
+            /// ---> detection & following <--- ///
             LLResultTypes.DetectorResult target = detection.getResult(lilDash.driveTrain.follower.pose());
 
             telemetry.addData("exists in neural network : ", (target != null));
 
             if(target != null){
-                telemetry.addLine("------> Limelight data <------");
 
                 Pose ballProjection = detection.ball_project(
                     target.getTargetXDegrees(), target.getTargetYDegrees(), lilDash.driveTrain.follower.pose()
                 );
 
-                telemetry.addData("ball name & id : ", "%s %d", target.getClassName(), target.getClassId());
-                telemetry.addData("target x : ", ballProjection.x());
-                telemetry.addData("target y : ", ballProjection.y());
+                if(ballProjection != null){
+                    telemetry.addLine("------> Limelight data <------");
+                    telemetry.addData("ball name & id : ", "%s %d", target.getClassName(), target.getClassId());
+                    telemetry.addData("target x : ", ballProjection.x());
+                    telemetry.addData("target y : ", ballProjection.y());
+
+                    if(gamepad1_now.square){
+                        Path path = Paths.line(lilDash.driveTrain.follower.pose(), ballProjection).tangent();
+
+                        following_ball = true;
+                        lilDash.driveTrain.follower.follow(path);
+                        lilDash.driveTrain.follower.update();
+                    }
+                }
+            }
+
+            /// ---> update classes & telemetry <--- ///
+            lilDash.handleControls(gamepad1_now, gamepad1_old);
+            lilDash.updateStates();
+
+            if(following_ball){
+                lilDash.update();
+            }else{
+                lilDash.updateFieldCentric(gamepad1_now);
+            }
+
+            if(!lilDash.driveTrain.follower.following()){
+                following_ball = false;
+            }
+
+            if(lilDash.sys_states == LittleDash.SystemStates.INTAKE){
+                gamepad1.rumble(100); /// 100 ms
             }
 
             lilDash.updateTelemetry(telemetry);
